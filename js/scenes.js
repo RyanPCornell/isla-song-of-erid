@@ -299,25 +299,123 @@
     ];
   });
 
+  // ======================================================================== 4b. The Wormhole (end of chapter 4)
+  // Near the Moon, twelve Xenonite beacons play Rocky's chord; space folds into a
+  // glowing sphere; the Thimble dives in, rides a tunnel of colour and sound, and
+  // bursts out of a second sphere beside Erid.
+  var WH = null;
+  function whProps() {
+    if (WH) return WH;
+    var sc = W("space").scene;
+    var sph = WORMHOLE.sphere(24); sph.visible = false; sc.add(sph);
+    var tun = WORMHOLE.tunnel(V(4000, 0, 0), 1800, 22); tun.visible = false; sc.add(tun);
+    var cols = ["#ffb060", "#7af0d0", "#c8a8ff", "#ff9ad0", "#ffe68a", "#9af0ff"];
+    var beacons = [], beams = [];
+    for (var i = 0; i < 12; i++) { var b = WORMHOLE.beacon(cols[i % 6]); b.visible = false; sc.add(b); beacons.push(b);
+      var bm = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 1, 6, 1, true), new T.MeshBasicMaterial({ color: cols[i % 6], transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false })); bm.visible = false; sc.add(bm); beams.push(bm); }
+    var seed = C.glowSprite("#ffe8c8", 4, 0); seed.visible = false; sc.add(seed);
+    W("space").ticks.push(function (t, dt) { if (sph.visible) sph.userData.tick(t, dt, cam.position); if (tun.visible) tun.userData.tick(t, dt); beacons.forEach(function (b, k) { if (b.visible) b.rotation.y += dt * (0.8 + k * 0.05); }); });
+    WH = { sph: sph, tun: tun, beacons: beacons, beams: beams, seed: seed, cols: cols };
+    return WH;
+  }
+  function whHide() { var w = whProps(); w.sph.visible = false; w.tun.visible = false; w.seed.visible = false; w.beacons.forEach(function (b) { b.visible = false; }); w.beams.forEach(function (b) { b.visible = false; }); }
+  function beam(m, a, b, op) { var d = b.clone().sub(a), L = d.length(); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); m.scale.set(1, L, 1); m.material.opacity = op; m.visible = op > 0.01; }
+
+  CINE.def("wormhole", function (h) {
+    var S = h.env("space"), Sh = h.env("ship");
+    var WC = V(10, 46, -200), S0 = V(30, 30, -60), dir = WC.clone().sub(S0).normalize();
+    var ux = V(0, 1, 0).cross(dir).normalize(), uy = dir.clone().cross(ux).normalize();
+    function ringPos(i) { var a = i / 12 * Math.PI * 2; return WC.clone().addScaledVector(ux, Math.cos(a) * 38).addScaledVector(uy, Math.sin(a) * 38); }
+    var NOTES = [62, 66, 69, 74, 64, 67, 71, 76, 69, 73, 76, 81];
+    var EXC = V(60, 30, 30), E0 = V(-80, -40, -260), out = E0.clone().sub(EXC).normalize();
+    var roll = 0;
+    function space0() { spaceReset(); var p = spaceProps(); whProps(); whHide(); p.ship.visible = true; p.ship.scale.setScalar(1); p.ship.userData.flame.visible = false;
+      onEnd(function () { whHide(); var q = spaceProps(); q.ship.scale.setScalar(1); q.ship.visible = false; q.ship.userData.parts.flameGlow.material.opacity = 0.4; }); }
+    function tunAt(q) { return WH.tun.userData.curve.getPointAt(C.clamp(q, 0, 1)); }
+    function ride(q, back, up) {
+      var ship = spaceProps().ship, p = tunAt(q); ship.position.copy(p); ship.lookAt(tunAt(q + 0.004));
+      cam.position.copy(tunAt(q - back)).add(V(0, up, 0)); cam.lookAt(tunAt(q + 0.012)); cam.rotateZ(roll);
+    }
+    return [
+      // beside the Moon, twelve beacons float out into a ring
+      { env: S, dur: 10, cap: 0, music: "space", start: function () { space0(); var p = spaceProps(); p.ship.position.copy(S0); p.ship.lookAt(WC);
+          WH.beacons.forEach(function (b) { b.visible = true; b.position.copy(S0); b.userData.setOn(0); }); AUDIO.sfx("hum"); },
+        update: function (k) { WH.beacons.forEach(function (b, i) { var q = C.clamp((k - 0.08 - i * 0.045) / 0.5, 0, 1); b.position.lerpVectors(S0, ringPos(i), C.ease(q)); b.scale.setScalar(0.3 + q * 0.9); }); },
+        cam: function (k) { cam.position.set(-24 + k * 10, 52 - k * 6, 6 - k * 8); cam.lookAt(V().lerpVectors(S0, WC, 0.3 + k * 0.5)); } },
+      // Isla plays Rocky's chord; each beacon answers with one note
+      { env: S, dur: 11, cap: 1, start: function () { WH.beacons.forEach(function (b, i) { b.position.copy(ringPos(i)); b.scale.setScalar(1.2); }); this._lit = -1; },
+        update: function (k) { var self = this;
+          for (var i = 0; i < 12; i++) if (k > 0.06 + i * 0.068 && self._lit < i) { self._lit = i; WH.beacons[i].userData.setOn(1); AUDIO.sfx("chord", [NOTES[i], NOTES[i] + 12]); note(W("space").scene, WH.beacons[i].position.clone(), WH.cols[i % 6], 3); }
+          WH.beams.forEach(function (bm, i) { var on = self._lit >= i + 1 || (i === 11 && self._lit >= 11 && k > 0.9); beam(bm, ringPos(i), ringPos((i + 1) % 12), on ? 0.75 : 0); }); },
+        cam: function (k) { var a = -0.9 + k * 0.9; cam.position.copy(WC).addScaledVector(dir, -95).addScaledVector(ux, Math.sin(a) * 40).add(V(0, 14 - k * 6, 0)); cam.lookAt(WC); } },
+      // space folds: a point of light swells and pops open into a sphere
+      { env: S, dur: 10, cap: 2, start: function () { WH.seed.visible = true; WH.seed.position.copy(WC); WH.sph.position.copy(WC); WH.sph.userData.setSide(0); AUDIO.sfx("rumble"); },
+        update: function (k) { var w = WH;
+          w.seed.material.opacity = Math.min(1, k * 2); w.seed.scale.setScalar(4 + Math.pow(Math.min(k / 0.5, 1), 3) * 34);
+          if (k < 0.5) FX.shake(k * 0.25);
+          if (k > 0.5) once(this, "_pop", function () { w.sph.visible = true; w.sph.userData.ripple(); FX.flash("#ffffff", 1.4, 1); AUDIO.sfx("portal"); AUDIO.sfx("thunder"); AUDIO.sfx("chord", [50, 57, 62, 66, 69, 74]); FX.shake(0.9); });
+          if (k > 0.5) { var q = (k - 0.5) / 0.5, el = 1 - Math.pow(1 - q, 3) * Math.cos(q * 9); w.sph.scale.setScalar(Math.max(0.01, el)); w.seed.material.opacity = Math.max(0, 1 - q * 3); w.beams.forEach(function (bm) { bm.material.opacity = 0.75 * (1 - q); }); } },
+        cam: function (k) { cam.position.copy(WC).addScaledVector(dir, -110 + k * 20).add(V(-6, 8, 0)); cam.lookAt(WC); } },
+      // close up: a different sky inside the bubble
+      { env: S, dur: 11, cap: 3, start: function () { WH.seed.visible = false; WH.sph.scale.setScalar(1); WH.beams.forEach(function (bm) { bm.visible = false; }); },
+        cam: function (k) { var a = 0.6 + k * 1.3, r = 78 - k * 18; cam.position.set(WC.x + Math.sin(a) * r, WC.y + 10 - k * 8, WC.z + Math.cos(a) * r); cam.lookAt(WC); } },
+      // "Hold on to something." The Thimble dives straight in
+      { env: S, dur: 8, cap: 4, music: "action", cut: true, start: function () { var p = spaceProps(); p.ship.position.copy(S0); p.ship.lookAt(WC); p.ship.userData.flame.visible = true; p.ship.userData.parts.flameGlow.material.opacity = 0.3; AUDIO.sfx("launch"); },
+        update: function (k) { var p = spaceProps(); p.ship.position.lerpVectors(S0, WC, Math.pow(k, 2.2) * 1.02); FX.shake(0.08 + k * 0.4);
+          if (k > 0.93) once(this, "_in", function () { FX.flash("#ffffff", 1.6, 1); AUDIO.sfx("whoosh"); AUDIO.sfx("swell"); }); },
+        cam: function (k) { var p = spaceProps().ship.position; cam.position.copy(p).addScaledVector(dir, -34 + k * 8).add(V(0, 9 - k * 4, 0)).addScaledVector(ux, 6); cam.lookAt(p.clone().addScaledVector(dir, 30)); FX.fov(60 + k * 30); } },
+      // everything stretches: the tunnel
+      { env: S, dur: 12, cap: 5, cut: true, start: function () { var w = WH, p = spaceProps(); w.sph.visible = false; w.beacons.forEach(function (b) { b.visible = false; }); w.tun.visible = true; w.tun.userData.mat.uniforms.crazy.value = 0.15; w.tun.userData.mat.uniforms.glowTo.value = 0; w.tun.userData.end.material.opacity = 0;
+          p.ship.scale.setScalar(0.45); p.ship.userData.flame.visible = true; roll = 0; FX.fov(95); AUDIO.sfx("rumble"); this._t = 0; },
+        update: function (k, dt) { var u = WH.tun.userData.mat.uniforms; u.hue.value += dt * 0.08; roll += dt * 0.25; FX.shake(0.12); this._t += dt;
+          if (this._t > 1.1) { this._t = 0; AUDIO.sfx("chord", [NOTES[Math.floor(rnd(0, 12))], NOTES[Math.floor(rnd(0, 12))] + 12]); } },
+        cam: function (k) { ride(k * 0.42, 0.008, 2.6); } },
+      // inside the ship, every colour at once
+      { env: Sh, dur: 8, cap: 6, start: function () { var w = W("ship"); w.sets.ship.enter(); suits(false); var y = w.heightAt(12, 1);
+          h.actors(w.scene, 12, y, 1, 0, "idle", ["grace", "stratt", "voss"]); this._t = 0; FX.fov(72); AUDIO.sfx("hum"); },
+        update: function (k, dt) { this._t += dt; FX.shake(0.18); if (this._t > 0.42) { this._t = 0; FX.flash(["#ff5ab0", "#5af0d0", "#ffb040", "#9a7aff", "#5ab0ff"][Math.floor(rnd(0, 5))], 0.5, 0.42); }
+          GAME.isla.userData.mode = k > 0.5 ? "cheer" : "idle"; },
+        cam: function (k) { var y = W("ship").heightAt(12, 1); cam.position.set(12.4 - k * 0.8, y + 1.7, 6.2 - k * 1.2); cam.lookAt(12, y + 1.2, 1); cam.rotateZ(Math.sin(k * 20) * 0.05); } },
+      // the crazy part: faster, twistier, brighter, then a point of amber light
+      { env: S, dur: 12, cap: 7, cut: true, start: function () { roll = 0.5; FX.fov(100); this._t = 0; AUDIO.sfx("swell"); },
+        update: function (k, dt) { var u = WH.tun.userData.mat.uniforms, ud = WH.tun.userData;
+          u.crazy.value = C.lerp(0.25, 1, Math.min(1, k * 1.5)); u.hue.value += dt * (0.1 + k * 0.6); u.flow.value = 1 + k * 3; roll += dt * (0.4 + k * 2.4);
+          u.glowTo.value = C.clamp((k - 0.55) / 0.4, 0, 1); ud.end.material.opacity = C.clamp((k - 0.5) / 0.4, 0, 1); ud.end.scale.setScalar(66 + k * 200);
+          FX.shake(0.15 + k * 0.35); FX.fov(100 + Math.sin(k * 30) * 6 + k * 12);
+          this._t += dt; if (this._t > 0.6 - k * 0.4) { this._t = 0; AUDIO.sfx("chord", [NOTES[Math.floor(rnd(0, 12))] + (k > 0.5 ? 12 : 0)]); }
+          if (k > 0.96) once(this, "_out", function () { FX.flash("#ffd8a0", 1.8, 1); AUDIO.sfx("thunder"); }); },
+        cam: function (k) { ride(0.42 + k * 0.565, 0.007 - k * 0.002, 2.2); } },
+      // ...and out into a different sky, beside Erid
+      { env: S, dur: 11, cap: 8, music: "erid", start: function () { var p = spaceProps(), s = O("space"), w = WH;
+          w.tun.visible = false; s.earth.visible = false; s.atmo.visible = false; s.moon.visible = false; s.sun.visible = false;
+          p.erid.visible = true; p.erid.position.copy(E0); p.star.visible = true; p.star.position.set(-300, 140, -700);
+          w.sph.visible = true; w.sph.position.copy(EXC); w.sph.scale.setScalar(1); w.sph.userData.setSide(1); w.sph.userData.ripple();
+          p.ship.scale.setScalar(1); p.ship.position.copy(EXC); p.ship.lookAt(E0); p.ship.userData.flame.visible = true;
+          FX.fov(80); FX.flash("#ffffff", 1.4, 1); AUDIO.sfx("portal"); FX.shake(0.8); },
+        update: function (k) { var p = spaceProps(); p.ship.position.copy(EXC).addScaledVector(out, 100 * C.easeOut(Math.min(1, k * 1.3))); if (k > 0.6) p.ship.userData.parts.flameGlow.material.opacity = 0.3 * (1 - (k - 0.6) / 0.4); FX.fov(80 - k * 20); },
+        cam: function (k) { var c = EXC.clone().addScaledVector(out, 70).add(V(26, 10, 18)); cam.position.copy(c); var a = EXC.clone(), b = E0.clone().add(V(0, 30, 0)); cam.lookAt(a.lerp(b, C.ease(C.clamp((k - 0.3) / 0.6, 0, 1)))); } },
+      // Erid: sixteen light-years from home, in about eleven minutes
+      { env: S, dur: 10, cap: 9, start: function () { var p = spaceProps(); p.ship.userData.flame.visible = false; p.ship.position.copy(EXC).addScaledVector(out, 100); FX.fov(null); },
+        update: function (k) { var p = spaceProps(); p.ship.position.copy(EXC).addScaledVector(out, 100 + k * 30); WH.sph.scale.setScalar(1 - k * 0.55); },
+        cam: function (k) { var p = spaceProps().ship.position, side = out.clone().cross(V(0, 1, 0)).normalize(); cam.position.copy(p).addScaledVector(side, 70 - k * 12).addScaledVector(out, -40).add(V(0, 16 + k * 4, 0)); cam.lookAt(V().lerpVectors(p, E0, 0.35)); } },
+    ];
+  });
+
   // ======================================================================== 5. Echo-Vision (end of chapter 4)
   CINE.def("arrival", function (h) {
     var S = h.env("space"), E = h.env("erid"), L;
     return [
-      { env: S, dur: 10, cap: 0, music: "erid", start: function () { spaceReset(); var p = spaceProps(), s = O("space"); s.earth.visible = false; s.atmo.visible = false; s.moon.visible = false; s.sun.visible = false;
-          p.erid.visible = true; p.erid.position.set(0, -60, -120); p.star.visible = true; p.star.position.set(-200, 80, -500); p.ship.visible = true; p.ship.position.set(20, 30, 40); p.ship.rotation.set(0, Math.PI + 0.5, 0); p.ship.userData.flame.visible = false; },
-        update: function (k) { var p = spaceProps(); p.ship.position.set(C.lerp(20, 4, k), C.lerp(30, 18, k), C.lerp(40, -10, k)); },
-        cam: function (k) { var p = spaceProps().ship.position; cam.position.set(p.x + 12 - k * 4, p.y + 4, p.z + 22 - k * 6); cam.lookAt(0, -30 + k * 10, -120); } },
       // the lander drops down into the clouds: hotter, thicker, darker
-      { env: E, dur: 10, cap: 1, start: function () { var w = W("erid"); w.sets.land.enter(); ECHO.on(true, 0.0); L = O("erid").lander; h.actors(w.scene, 0, 0, 200, 0, "idle", []); GAME.isla.visible = false; L.userData.flame.material.opacity = 0.9; },
+      { env: E, dur: 10, cap: 0, music: "erid", start: function () { var w = W("erid"); w.sets.land.enter(); ECHO.on(true, 0.0); L = O("erid").lander; h.actors(w.scene, 0, 0, 200, 0, "idle", []); GAME.isla.visible = false; L.userData.flame.material.opacity = 0.9; },
         update: function (k) { var hy = O("erid").hFn(0, -7) + 0.3; L.position.y = hy + Math.pow(1 - k, 2) * 50; if (Math.random() < 0.5) FX.puff(W("erid").scene, L.position.clone(), { v: V(rnd(-2, 2), -3, rnd(-2, 2)), size: 1.5, grow: 5, life: 2.4, color: "#ffd0a0", op: 0.45, add: true }); if (k > 0.9) { once(this, "_l", function () { dust(W("erid").scene, V(0, hy, -7), 30, "#6a5040"); AUDIO.sfx("rumble"); FX.shake(0.3); L.userData.flame.material.opacity = 0; }); } },
         end: function () { L.position.y = O("erid").hFn(0, -7) + 0.3; L.userData.flame.material.opacity = 0; },
         cam: h.cm([14, 30, 18], [10, 4, 12], [0, 30, -7], [0, 2, -7]) },
       // no light at all; Isla switches on her echo-vision
-      { env: E, dur: 7, cap: 2, start: function () { var w = W("erid"); h.actors(w.scene, 0.5, O("erid").hFn(0.5, -3) , -3, 0, "idle", []); suits(true); ECHO.on(true, 0.0); },
+      { env: E, dur: 7, cap: 1, start: function () { var w = W("erid"); h.actors(w.scene, 0.5, O("erid").hFn(0.5, -3) , -3, 0, "idle", []); suits(true); ECHO.on(true, 0.0); },
         update: function (k) { if (k > 0.7) once(this, "_p", function () { AUDIO.sfx("hum"); ECHO.on(true, 0.07); pulse(GAME.isla.position.clone().add(V(0, 1.2, 0)), "#7af0d0", 1.8, 3.5); }); },
         cam: h.cm([0.5, 1.6, 1.4], [0.5, 1.5, 0.6], [0.5, 1.2, -3]) },
       // and the world appears in rings of light
-      { env: E, dur: 11, cap: 3, music: "erid", start: function () { this._t = 0; },
+      { env: E, dur: 11, cap: 2, music: "erid", start: function () { this._t = 0; },
         update: function (k, dt) { this._t += dt; if (this._t > 1.3) { this._t = 0; pulse(GAME.isla.position.clone().add(V(0, 1, 0)), ["#7af0d0", "#ffe68a", "#c8a8ff"][Math.floor(rnd(0, 3))], 1.6, 4); AUDIO.sfx("hum"); } },
         cam: function (k) { cam.position.set(Math.sin(k * 1.4) * (6 + k * 18), 2 + k * 16, -3 + Math.cos(k * 1.4) * (6 + k * 18)); cam.lookAt(0, 1, -3); } },
     ];

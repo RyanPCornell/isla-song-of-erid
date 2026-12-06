@@ -1,9 +1,9 @@
 // ============================================================================
 //  CHAPTERS 4 and 11: THE STARSHIP THIMBLE
 //  The garden deck of the Thimble: a big window full of stars, hydroponic
-//  planters, the bridge console, the sleep pods. Far off to the side (x 600)
+//  planters, the bridge console, the jump pods. Far off to the side (x 600)
 //  is open space, where the ship itself flies through a comet's tail.
-//    ship:   A. The Garden in Space  B. How Long to Erid? (math)  C. Through the Comet's Tail (ride)  D. The Sleep Pods
+//    ship:   A. The Garden in Space  B. How Long to Erid? (math)  C. Through the Comet's Tail (ride)  D. Strap In! (the jump pods)
 //    return: A. Goodbye Gifts  B. Earth Listens
 // ============================================================================
 KIT.register("ship", function () {
@@ -66,7 +66,7 @@ KIT.register("ship", function () {
   var stA = K.reveal(W, { items: plants, at: [GX + 1, GZ + 5.4], face: [GX, 1, GZ], cam: [GX + 4, 5.5, GZ + 10, GX - 0.6, 1, GZ], lift: 0.8, color: "#a8ff8a", sfx: "pop" });
 
   // ======================================================================== B. how long to Erid? the answers glow on the big window
-  var ANS = ["56 days", "24 books", "36 days left", "4 spins"];
+  var ANS = ["32 years", "80 silent", "40 singing", "30 degrees"];
   var ansL = ANS.map(function (a, k) { var s = K.label(a, ["#ffe68a", "#9af0ff", "#ffb0d8", "#a8ff8a"][k], 4); s.position.set(-7.5 + k * 5, 6.2 + (k % 2) * 0.9, -16.4); scene.add(s); return s; });
   var stB = K.reveal(W, { items: ansL, at: [0, -9.2], face: [0, 4, -16], cam: [0, 5.2, -3.6, 0, 5.2, -16.5], lift: 0, color: "#ffe68a", sfx: "bell" });
 
@@ -87,7 +87,7 @@ KIT.register("ship", function () {
     win: function () { AUDIO.sfx("fanfare"); return wait(0.8); },
   });
 
-  // ======================================================================== D. the sleep pods: twelve pods, lids close, soft blue lights
+  // ======================================================================== D. the jump pods: twelve pods, lids close, soft blue lights
   var SX0 = 12, SZ0 = -3, pods = [];
   var podM = std("#e8ecf2", { m: 0.3, r: 0.35 }), lidM = new T.MeshStandardMaterial({ color: "#bfe4ff", transparent: true, opacity: 0.4, roughness: 0.05, metalness: 0.4, depthWrite: false });
   for (i = 0; i < 12; i++) {
