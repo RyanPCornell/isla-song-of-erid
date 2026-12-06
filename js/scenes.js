@@ -393,11 +393,13 @@
           p.ship.scale.setScalar(1); p.ship.position.copy(EXC); p.ship.lookAt(E0); p.ship.userData.flame.visible = true;
           FX.fov(80); FX.flash("#ffffff", 1.4, 1); AUDIO.sfx("portal"); FX.shake(0.8); },
         update: function (k) { var p = spaceProps(); p.ship.position.copy(EXC).addScaledVector(out, 100 * C.easeOut(Math.min(1, k * 1.3))); if (k > 0.6) p.ship.userData.parts.flameGlow.material.opacity = 0.3 * (1 - (k - 0.6) / 0.4); FX.fov(80 - k * 20); },
-        cam: function (k) { var c = EXC.clone().addScaledVector(out, 70).add(V(26, 10, 18)); cam.position.copy(c); var a = EXC.clone(), b = E0.clone().add(V(0, 30, 0)); cam.lookAt(a.lerp(b, C.ease(C.clamp((k - 0.3) / 0.6, 0, 1)))); } },
+        cam: function (k) { var side = out.clone().cross(V(0, 1, 0)).normalize(), f = Math.max(1, 1.25 / (cam.aspect || 1.6));
+          cam.position.copy(EXC).addScaledVector(out, -18 + k * 22).addScaledVector(side, 46 * f).add(V(0, 14 * f, 0));
+          cam.lookAt(EXC.clone().addScaledVector(out, 70 + k * 90)); } },
       // Erid: sixteen light-years from home, in about eleven minutes
       { env: S, dur: 10, cap: 9, start: function () { var p = spaceProps(); p.ship.userData.flame.visible = false; p.ship.position.copy(EXC).addScaledVector(out, 100); FX.fov(null); },
         update: function (k) { var p = spaceProps(); p.ship.position.copy(EXC).addScaledVector(out, 100 + k * 30); WH.sph.scale.setScalar(1 - k * 0.55); },
-        cam: function (k) { var p = spaceProps().ship.position, side = out.clone().cross(V(0, 1, 0)).normalize(); cam.position.copy(p).addScaledVector(side, 70 - k * 12).addScaledVector(out, -40).add(V(0, 16 + k * 4, 0)); cam.lookAt(V().lerpVectors(p, E0, 0.35)); } },
+        cam: function (k) { var p = spaceProps().ship.position, side = out.clone().cross(V(0, 1, 0)).normalize(); var f = Math.max(1, 1.25 / (cam.aspect || 1.6)); cam.position.copy(p).addScaledVector(side, (70 - k * 12) * f).addScaledVector(out, -40).add(V(0, 16 + k * 4, 0)); cam.lookAt(V().lerpVectors(p, E0, 0.35 / f)); } },
     ];
   });
 
